@@ -2,34 +2,42 @@ package main
 
 import (
 	"flag"
-	"log"
+	"fmt"
 	"os/exec"
+
+	"github.com/amitab-dev/imagica/internals/config"
+	"github.com/amitab-dev/imagica/internals/logger"
 )
 
 func main() {
 	dev := flag.Bool("dev", false, "Development mode")
 	prod := flag.Bool("prod", false, "Production mode")
-	flag.String("conf", ".", "Config file")
+	confPath := flag.String("conf", ".", "Config file path")
 
 	flag.Parse()
 
 	if *dev && *prod {
-		log.Fatalf("mode conflict: dev and prod cannot be used together")
+		logger.Fatal("Conflict: expected one argument, found two")
+	}
+
+	if !*dev && !*prod {
+		logger.Fatal("Error: expected one argument, found zero")
 	}
 
 	if *dev {
-		log.Println("starting local database")
+		logger.Info("starting local database")
 		cmd := exec.Command("docker", "compose", "up", "-d")
 		out, err := cmd.CombinedOutput()
-		log.Print(string(out))
-		
+		logger.Info(string(out))
+
 		if err != nil {
-			log.Fatalf("docker compose failed: %v", err)
+			logger.Warn("is docker running ??")
+			logger.Fatal(fmt.Sprintf("docker %v", err))
 		}
 	}
 
 	if *prod {
-		
+		cfg := config.NewConfig(*confPath)
+		fmt.Printf("%d\n", cfg.App.Port)
 	}
-
 }
