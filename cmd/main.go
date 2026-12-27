@@ -1,43 +1,20 @@
 package main
 
 import (
-	"flag"
 	"fmt"
-	"os/exec"
-
-	"github.com/amitab-dev/imagica/internals/config"
 	"github.com/amitab-dev/imagica/internals/logger"
 )
 
 func main() {
-	dev := flag.Bool("dev", false, "Development mode")
-	prod := flag.Bool("prod", false, "Production mode")
-	confPath := flag.String("conf", ".", "Config file path")
+	app := initApp()
 
-	flag.Parse()
-
-	if *dev && *prod {
-		logger.Fatal("Conflict: expected one argument, found two")
+	// The usage of -d flag enbles the dev mode which starts the local database
+	if app.dev {
+		app.startDB()
 	}
-
-	if !*dev && !*prod {
-		logger.Fatal("Error: expected one argument, found zero")
-	}
-
-	if *dev {
-		logger.Info("starting local database")
-		cmd := exec.Command("docker", "compose", "up", "-d")
-		out, err := cmd.CombinedOutput()
-		logger.Info(string(out))
-
-		if err != nil {
-			logger.Warn("is docker running ??")
-			logger.Fatal(fmt.Sprintf("docker %v", err))
-		}
-	}
-
-	if *prod {
-		cfg := config.NewConfig(*confPath)
-		fmt.Printf("%d\n", cfg.App.Port)
+	
+	cfg := newConfig(app.configPath)
+	if err := app.connectPG(cfg.Database.Url); err != nil {
+		logger.Info(fmt.Sprint(err))
 	}
 }

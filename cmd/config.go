@@ -1,4 +1,4 @@
-package config
+package main
 
 import (
 	"errors"
@@ -9,13 +9,30 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-func NewConfig(path string) *Config {
+const configFileName = "config.toml"
+
+type Config struct {
+	App struct {
+		Port int `toml:"port"`
+	} `toml:"app"`
+
+	Database struct {
+		Url      string `toml:"url"`
+		Host     string `toml:"host"`
+		Port     int    `toml:"port"`
+		Username string `toml:"username"`
+		Password string `toml:"password"`
+		Database string `toml:"database"`
+	} `toml:"db"`
+}
+
+func newConfig(path string) *Config {
 	if path == "." {
 		path = configFileName
 	}
 
 	if _, err := os.Stat(path); err != nil && errors.Is(err, os.ErrNotExist) {
-		logger.Warn(fmt.Sprintf("config path not found: %s", path))
+		logger.Fatal("configuration file not found")
 		return nil
 	}
 
@@ -24,7 +41,7 @@ func NewConfig(path string) *Config {
 		logger.Warn(fmt.Sprint(err))
 		return nil
 	}
-	
+
 	return cfg
 }
 
