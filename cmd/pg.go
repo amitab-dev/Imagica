@@ -14,6 +14,13 @@ func (app *App) connectPG(connectionString string) error {
 	if gormConnErr != nil {
 		return fmt.Errorf("gorm connection error: %v", gormConnErr)
 	}
+	logger.Info("application connectd with database")
+
+	// since application is connected with DB just run the migrations
+	if err := gormDB.AutoMigrate(&Admin{}); err != nil {
+		fmt.Printf("Error %v", err)
+	}
+	logger.Info("database migrations completed")
 
 	// Extracts the underlying *sql.DB connection pool from gorm
 	sqlDB, sqlConnErr := gormDB.DB()
@@ -26,7 +33,6 @@ func (app *App) connectPG(connectionString string) error {
 	sqlDB.SetMaxIdleConns(5)
 	sqlDB.SetConnMaxLifetime(5 * time.Minute)
 
-	logger.Info("database connected")
 	app.db = sqlDB
 
 	// function responsible for closing the connection with the db
